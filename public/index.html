@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>拾页 · 素材收藏工作台</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#workspace">跳到工作区</a>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="拾页首页"><svg viewBox="0 0 28 32" width="25" height="29" aria-hidden="true"><path d="M4 3h20v26l-10-6-10 6z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9 10h10M9 15h7" stroke="currentColor" stroke-width="2"/></svg><span>拾页<small>本地素材收藏</small></span></a>
+      <nav class="topnav" aria-label="工具导航"><a href="#jobsSection">下载记录 <span id="activeCount" class="count" hidden>0</span></a><button type="button" class="text-button" id="helpButton">使用指南</button><span class="service-state" id="serviceState"><i></i>连接中</span></nav>
+    </header>
+    <section class="intro" aria-labelledby="pageTitle"><p class="eyebrow">KEEP WHAT INSPIRES YOU</p><h1 id="pageTitle">值得留下的，<span>存到本地。</span></h1><p>视频、图片、文章与整个网页。挑选、整理，一次保存。</p></section>
+    <main id="workspace">
+      <div class="mode-tabs" role="tablist" aria-label="选择收藏方式">
+        <button id="tab-media" type="button" role="tab" aria-selected="true" aria-controls="panel-media" data-mode="media"><span class="tab-number">01</span>素材下载<span class="tab-description">视频 · 图片 · 音频</span></button>
+        <button id="tab-article" type="button" role="tab" aria-selected="false" aria-controls="panel-article" tabindex="-1" data-mode="article"><span class="tab-number">02</span>图文收藏<span class="tab-description">正文 · 配图 · 来源</span></button>
+        <button id="tab-page" type="button" role="tab" aria-selected="false" aria-controls="panel-page" tabindex="-1" data-mode="page"><span class="tab-number">03</span>整页保存<span class="tab-description">网页快照 · 打印 PDF</span></button>
+      </div>
+      <form class="source-form" id="sourceForm">
+        <label class="sr-only" for="sourceUrl">网页或媒体链接</label><span class="source-icon" aria-hidden="true">↗</span><input type="url" id="sourceUrl" placeholder="粘贴网页或媒体链接，或者从浏览器扩展发送当前页" autocomplete="off" spellcheck="false"><button type="button" class="text-button" id="pasteButton">粘贴链接</button><button type="button" class="text-button" id="clearButton" hidden>清除页面</button>
+      </form>
+      <p class="source-hint" id="sourceHint">链接可直接下载视频；图片挑选、图文与整页保存，请从 Chrome 扩展发送页面。</p>
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+      <div id="captureHeader" class="capture-heading" hidden><div><span class="eyebrow" id="capturePlatform"></span><h2 id="captureTitle"></h2><p id="captureDescription"></p></div><a id="captureSource" class="text-link" target="_blank" rel="noreferrer noopener">打开来源 ↗</a></div>
+      <div id="captureWarnings" class="warning-lines" hidden></div>
+      <div class="work-layout">
+        <div class="content-area">
+          <section id="panel-media" class="mode-panel" role="tabpanel" aria-labelledby="tab-media" tabindex="0">
+            <div class="media-toolbar" id="mediaToolbar" hidden>
+              <div class="filter-buttons" role="group" aria-label="按素材类型筛选"><button type="button" data-filter="all" aria-pressed="true">全部 <span id="allCount">0</span></button><button type="button" data-filter="video" aria-pressed="false">视频</button><button type="button" data-filter="image" aria-pressed="false">图片</button><button type="button" data-filter="audio" aria-pressed="false">音频</button></div>
+              <label class="compact-select" for="minSize">图片尺寸<select id="minSize"><option value="0">全部尺寸</option><option value="200">短边 ≥ 200 px</option><option value="500">短边 ≥ 500 px</option><option value="1000">短边 ≥ 1000 px</option></select></label>
+            </div>
+            <div class="selection-row" id="selectionRow" hidden><label class="check-label"><input type="checkbox" id="selectAll">全选当前结果</label><span id="selectedCount">已选 0 项</span></div>
+            <div id="assetGrid" class="asset-grid"></div>
+            <div class="empty-state" id="mediaEmpty"><span class="empty-mark" aria-hidden="true">↙</span><h2>把网页里的好素材带回来</h2><p id="mediaEmptyText">在 B站、抖音、小红书、YouTube 或官网打开扩展，<br>识别当前页，再到这里挑选要保存的内容。</p><button type="button" class="secondary-button" id="extensionHelpButton">如何使用浏览器扩展 <span aria-hidden="true">↗</span></button><p class="subtle" id="emptyLinkHint">也可以在上方粘贴链接，直接创建下载任务。</p></div>
+          </section>
+          <section id="panel-article" class="mode-panel" role="tabpanel" aria-labelledby="tab-article" tabindex="0" hidden>
+            <div id="articleEmpty" class="empty-state"><span class="empty-mark" aria-hidden="true">≡</span><h2>留下一篇方便重读的图文</h2><p>在目标网页打开扩展，选择「图文收藏」。<br>保留标题、正文、配图和来源，适合资料整理。</p></div>
+            <article id="articlePreview" class="article-preview" hidden><p class="eyebrow">正文预览</p><h2 id="articleTitle"></h2><p class="article-meta" id="articleMeta"></p><div id="articleText"></div><p class="subtle" id="articleFootnote"></p></article>
+          </section>
+          <section id="panel-page" class="mode-panel" role="tabpanel" aria-labelledby="tab-page" tabindex="0" hidden>
+            <div class="page-summary"><span class="empty-mark" aria-hidden="true">▤</span><h2 id="pageSummaryTitle">给整个网页留一份快照</h2><p id="pageSummaryText">在目标网页打开扩展，选择「整页保存」。<br>页面排版与已加载的内容会一起带回来。</p><div id="pageReady" hidden><dl class="snapshot-specs"><div><dt>单文件网页</dt><dd id="mhtmlState">等待捕获</dd></div><div><dt>静态正文 HTML</dt><dd id="htmlState">等待捕获</dd></div><div><dt>视频与交互</dt><dd>视频请单独下载；在线演示、滚动动画可能无法离线复现。</dd></div></dl><button class="secondary-button" type="button" id="printPreviewButton">预览 / 打印为 PDF</button><p class="subtle" id="printHint">打印效果取决于网页样式，可在打印窗口另存为 PDF。</p></div></div>
+          </section>
+        </div>
+        <aside class="settings" aria-labelledby="settingsHeading">
+          <h2 id="settingsHeading">保存选项</h2>
+          <div id="mediaSettings">
+            <label class="field" for="quality"><span>视频清晰度</span><select id="quality"><option value="best">最高可用画质</option><option value="2160">优先 4K · 2160p</option><option value="1440">优先 2K · 1440p</option><option value="1080">优先 1080p</option><option value="720">优先 720p</option><option value="480">优先 480p</option></select></label>
+            <label class="check-label audio-toggle"><input type="checkbox" id="audioOnly">仅提取音频</label>
+            <label class="field" for="mediaFormat"><span id="formatLabel">视频容器</span><select id="mediaFormat"><option value="mp4">MP4 · 通用播放</option><option value="mkv">MKV · 保留编码</option></select></label>
+            <p class="field-help" id="formatHint">按来源可用版本选择画质；仅有更高版本时保留原素材。图片按来源格式保存，不转码。</p>
+          </div>
+          <div id="articleSettings" hidden><label class="field" for="articleFormat"><span>文档格式</span><select id="articleFormat"><option value="markdown">Markdown · 笔记与 Obsidian</option><option value="html">HTML · 图文阅读</option><option value="text">TXT · 纯文本</option></select></label><p class="field-help">保留完整提取正文与来源。图片随图文保存；纯文本不含图片。</p></div>
+          <div id="pageSettings" hidden><label class="field" for="pageFormat"><span>网页格式</span><select id="pageFormat"><option value="mhtml">MHTML · 单文件网页</option><option value="html">HTML · 静态正文</option></select></label><p class="field-help" id="pageFormatHint">MHTML 尽量打包已加载资源，可用 Chrome 离线打开。</p></div>
+          <div class="settings-divider"></div>
+          <label class="field" for="saveTarget"><span>保存到</span><select id="saveTarget"><option value="default">桌面 · 独立文件夹</option><option value="custom">自定义文件夹</option><option value="obsidian">Obsidian · 网页收藏</option></select></label>
+          <label class="field" for="directory" id="directoryField" hidden><span>文件夹路径</span><input type="text" id="directory" placeholder="目标文件夹的完整路径" spellcheck="false"></label>
+          <p class="field-help path-hint" id="saveHint">每次任务新建文件夹，同名内容不会覆盖。</p>
+          <details class="extra-options"><summary>更多选项</summary><label class="field" for="filename"><span>自定义名称（可选）</span><input id="filename" type="text" maxlength="160" placeholder="留空使用网页标题"></label><p class="field-help">多张图片与视频分段会分别保存，图片按页面顺序编号。</p></details>
+          <button type="button" class="primary-button save-button" id="saveButton"><span id="saveButtonText">开始下载</span><span aria-hidden="true">↓</span></button>
+          <p class="local-note"><span aria-hidden="true">●</span> 本地执行 · 无需 AI · 无模型 Token</p>
+        </aside>
+      </div>
+      <section class="capabilities" aria-labelledby="capabilitiesTitle"><h2 id="capabilitiesTitle">从常用网站，到灵感所在的任何页面</h2><div class="platform-list"><span>B站 <small>页面识别 / 链接解析</small></span><span>抖音 <small>页面识别 / 需实测</small></span><span>小红书 <small>页面识别 / 需实测</small></span><span>YouTube <small>链接解析 / 需实测</small></span><span>品牌与模型官网 <small>通用页面识别</small></span></div><p>能保存哪些内容，以页面实际识别结果为准。高清、原图与水印情况取决于来源；使用你已有的访问权限。</p></section>
+      <section class="jobs-section" id="jobsSection" aria-labelledby="jobsTitle"><div class="section-heading"><div><p class="eyebrow">YOUR COLLECTION</p><h2 id="jobsTitle">下载记录 <span id="jobCount">0</span></h2></div><button class="text-button" type="button" id="refreshJobsButton">刷新记录 ↻</button></div><div id="jobsList"><p class="jobs-empty">还没有任务。保存的文件和处理结果会显示在这里。</p></div></section>
+    </main>
+    <footer><span>拾页 · 内容在本地，收藏有出处</span><a href="/legacy.html">打开旧版下载器 ↗</a></footer>
+  </div>
+  <dialog id="helpDialog" class="help-dialog"><div class="dialog-heading"><h2>从网页到本地，只需三步</h2><button type="button" class="icon-button" data-close="helpDialog" aria-label="关闭使用指南">×</button></div><ol class="guide-steps"><li><strong>加载 Chrome 扩展</strong><p>打开 <code>chrome://extensions</code>，开启开发者模式，选择「加载已解压的扩展程序」，加载本项目的 <code>browser-extension</code> 文件夹。</p></li><li><strong>打开你想收藏的网页</strong><p>首次双击「安装自动启动组件.command」，后续扩展可以唤起服务；也可以双击「启动素材下载器.command」手动打开。在扩展中选择收藏方式，视频可先播放几秒再识别。</p></li><li><strong>挑选内容，保存到本地</strong><p>在工作台勾选素材、选择画质和保存位置，查看实际下载结果。整页中的视频建议另行下载。</p></li></ol><p class="guide-note">仅粘贴链接也能启动视频下载。需要登录的内容，优先从已登录网页发送；扩展不读取浏览器钥匙串。长截图暂未提供，可用整页快照或打印 PDF 保存页面。</p><button type="button" class="primary-button" data-close="helpDialog">知道了</button></dialog>
+  <dialog id="previewDialog" class="preview-dialog"><div class="dialog-heading"><h2 id="previewTitle">素材预览</h2><button type="button" class="icon-button" data-close="previewDialog" aria-label="关闭素材预览">×</button></div><div id="previewContent"></div><p class="subtle" id="previewHint"></p></dialog>
+  <dialog id="printDialog" class="print-dialog"><div class="dialog-heading"><h2>网页打印预览</h2><div class="dialog-actions"><button type="button" class="primary-button" id="printButton">打印 / 另存为 PDF</button><button type="button" class="icon-button" data-close="printDialog" aria-label="关闭打印预览">×</button></div></div><p class="subtle">仅预览静态内容。浏览器打印窗口可以选择「另存为 PDF」，动态组件可能无法显示。</p><iframe title="已捕获网页的静态打印预览" id="printFrame" sandbox="allow-same-origin allow-modals" referrerpolicy="no-referrer"></iframe></dialog>
+  <div class="sr-only" id="announcer" aria-live="polite" aria-atomic="true"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>视频下载器</title>
+    <link rel="stylesheet" href="./legacy-styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Local tool</p>
+          <h1>视频下载器</h1>
+        </div>
+        <div class="topbar-actions">
+          <button class="status-pill" type="button" id="aiStatus">AI 未配置</button>
+          <button class="status-pill" type="button" id="engineStatus">检测中</button>
+          <button class="status-pill" type="button" id="settingsOpenButton">设置</button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <section class="chat-panel" aria-labelledby="chatTitle">
+          <div class="section-head">
+            <div>
+              <h2 id="chatTitle">对话工作台</h2>
+              <p id="chatHint">描述、贴图、粘链接，下载器会自动判断下一步。</p>
+            </div>
+          </div>
+
+          <div class="prompt-chips" aria-label="快捷指令">
+            <button type="button" data-prompt="帮我找这个视频来源">找视频来源</button>
+            <button type="button" data-prompt="只下载音频 ">只下音频</button>
+            <button type="button" data-prompt="下载并生成 AI 分析 PDF ">下载+分析</button>
+            <button type="button" data-prompt="刷新下载列表">刷新列表</button>
+          </div>
+
+          <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+
+          <form class="chat-form" id="chatForm">
+            <label class="sr-only" for="chatInput">自然语言要求</label>
+            <div class="chat-composer">
+              <div class="attachment-preview" id="chatAttachmentPreview" hidden></div>
+              <textarea
+                id="chatInput"
+                rows="3"
+                autocomplete="off"
+                placeholder="例如：帮我找这个视频来源 / 只下载音频 https://..."
+              ></textarea>
+            </div>
+            <input id="chatImageInput" type="file" accept="image/*" multiple hidden />
+            <input id="chatVideoInput" type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv,.avi" hidden />
+            <button class="secondary-button attach-button" type="button" id="chatVideoButton">视频</button>
+            <button class="secondary-button attach-button" type="button" id="chatAttachButton">图片</button>
+            <button class="primary-button" type="submit" id="chatSendButton">发送</button>
+          </form>
+        </section>
+
+        <aside class="control-stack" aria-label="下载控制台">
+          <section class="download-panel" aria-labelledby="downloadTitle">
+            <div class="section-head">
+              <div>
+                <h2 id="downloadTitle">链接控制</h2>
+                <p id="downloadDir">下载目录检测中</p>
+              </div>
+            </div>
+
+            <form id="downloadForm">
+              <div class="download-form">
+                <label class="sr-only" for="urlInput">视频链接</label>
+                <input
+                  id="urlInput"
+                  name="url"
+                  type="url"
+                  inputmode="url"
+                  autocomplete="off"
+                  placeholder="https://example.com/video.mp4"
+                  required
+                />
+                <button class="secondary-button" type="button" id="analyzeButton">检测链接</button>
+                <button class="primary-button" type="submit" id="downloadButton">
+                  <span aria-hidden="true">↓</span>
+                  下载
+                </button>
+              </div>
+
+              <div class="options-grid" aria-label="下载选项">
+                <label class="option-item quality-item" for="qualitySelect">
+                  <span>清晰度</span>
+                  <select id="qualitySelect" aria-label="下载清晰度">
+                    <option value="best">最佳可用</option>
+                    <option value="1080">1080p</option>
+                    <option value="720">720p</option>
+                    <option value="480">480p</option>
+                    <option value="360">360p</option>
+                    <option value="audio">只下音频</option>
+                  </select>
+                </label>
+                <label class="option-item" title="读取 Chrome 登录态 cookies，可用于 B站会员/登录清晰度；会触发系统钥匙串授权。">
+                  <input type="checkbox" id="useCookiesOption" />
+                  <span>使用登录态</span>
+                </label>
+                <label class="option-item">
+                  <input type="checkbox" id="transcriptPdfOption" checked />
+                  <span>字幕 PDF</span>
+                </label>
+                <label class="option-item">
+                  <input type="checkbox" id="analysisPdfOption" />
+                  <span>AI 分析 PDF</span>
+                </label>
+                <label class="option-item">
+                  <input type="checkbox" id="aiTranscriptOption" />
+                  <span>无字幕时转写</span>
+                </label>
+              </div>
+            </form>
+
+            <div class="analysis-card" id="analysisCard" hidden>
+              <div>
+                <p class="analysis-platform" id="analysisPlatform">平台检测中</p>
+                <h3 id="analysisTitle">等待分析</h3>
+                <p id="analysisMeta">粘贴链接后可以先查看标题、格式和字幕情况。</p>
+              </div>
+              <div class="analysis-tags" id="analysisTags"></div>
+            </div>
+
+            <div class="notice" id="engineNotice">
+              直链视频/音频和小宇宙单集可直接下载。其他平台页面链接需要安装 yt-dlp，请只下载你拥有权利或已获授权的内容。
+            </div>
+          </section>
+
+          <section class="progress-panel" aria-labelledby="progressTitle">
+            <div class="section-head">
+              <div>
+                <h2 id="progressTitle">当前任务</h2>
+                <p id="jobStage">暂无任务</p>
+              </div>
+              <button class="secondary-button" type="button" id="cancelButton" disabled>取消</button>
+            </div>
+
+            <div class="progress-track" aria-label="下载进度">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-meta">
+              <span id="progressText">0%</span>
+              <span id="bytesText">0 B</span>
+            </div>
+
+            <pre class="log-box" id="logBox" aria-live="polite">准备就绪</pre>
+          </section>
+        </aside>
+      </div>
+
+      <section class="files-panel" aria-labelledby="filesTitle">
+        <div class="section-head">
+          <div>
+            <h2 id="filesTitle">已下载</h2>
+            <p>文件保存在本地，也可以从这里保存到浏览器下载目录。</p>
+          </div>
+          <button class="secondary-button" type="button" id="refreshButton">刷新</button>
+        </div>
+
+        <div class="files-table-wrap">
+          <table class="files-table">
+            <thead>
+              <tr>
+                <th>文件名</th>
+                <th>大小</th>
+                <th>时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="filesBody">
+              <tr>
+                <td colspan="4" class="empty-cell">还没有下载文件</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <div class="settings-overlay" id="settingsOverlay" hidden>
+      <section class="settings-panel settings-dialog" id="settingsPanel" aria-labelledby="settingsTitle" role="dialog" aria-modal="true" tabindex="-1">
+        <div class="section-head">
+          <div>
+            <h2 id="settingsTitle">设置</h2>
+            <p id="tokenHint">AI 配置用于图片找来源、AI 分析 PDF 和无字幕转写。</p>
+          </div>
+          <button class="secondary-button settings-toggle" type="button" id="settingsToggleButton" aria-label="关闭设置">
+            关闭
+          </button>
+        </div>
+        <div class="settings-body" id="settingsBody">
+          <h3 class="settings-group-title">AI 配置</h3>
+          <div class="provider-toggle" role="radiogroup" aria-label="AI 服务商">
+            <label class="provider-option">
+              <input type="radio" name="aiProvider" value="openai" checked />
+              <span>OpenAI</span>
+            </label>
+            <label class="provider-option">
+              <input type="radio" name="aiProvider" value="qwen" />
+              <span>千问</span>
+            </label>
+          </div>
+          <div class="token-form">
+            <label class="field-label" for="tokenInput">Token / API Key</label>
+            <input
+              id="tokenInput"
+              type="password"
+              autocomplete="off"
+              placeholder="sk-... / DashScope API Key"
+            />
+            <label class="field-label" for="baseUrlInput">URL / Base URL</label>
+            <input
+              id="baseUrlInput"
+              class="wide-input"
+              type="url"
+              inputmode="url"
+              autocomplete="off"
+              placeholder="https://api.openai.com/v1"
+            />
+            <label class="field-label" for="modelPresetSelect">模型选择</label>
+            <select id="modelPresetSelect" class="wide-input"></select>
+            <label class="field-label" for="modelInput">自定义模型</label>
+            <input
+              id="modelInput"
+              class="wide-input"
+              type="text"
+              autocomplete="off"
+              placeholder="gpt-4o-mini / qwen-plus"
+            />
+            <button class="secondary-button" type="button" id="toggleTokenButton">显示</button>
+            <button class="secondary-button" type="button" id="testAiButton">测试</button>
+            <button class="primary-button" type="button" id="saveTokenButton">保存</button>
+            <button class="secondary-button" type="button" id="clearTokenButton">清除</button>
+            <div class="config-status" id="configStatus" role="status" aria-live="polite">AI 未配置</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script src="./legacy-app.js"></script>
+  </body>
+</html>
