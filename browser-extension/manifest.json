@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "拾页 · 素材下载器",
-  "version": "0.5.0",
-  "description": "点击工具栏图标，保存图片、视频、口播文稿、图文和网页；字幕优先，无字幕时本地转写。",
+  "version": "2.0.0",
+  "description": "点击工具栏图标，保存图片、视频、播客与视频转文字、页面文案、图文和整页快照。",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuJ1Qgr8eRH+ytbn1UZxHw4/UWkNBwCc7s7LMW1DYpYGSjXs+a7mSB4ZQsx8/CAlHzKhIJUlZd/+MExSeTXw9514uroC/bvswcJLXr+P42/hNbX91YRRCFVc9pnltRDR6piLY4QdbKjfRKY1ATDTlrrqmGsFVP18wiFp5rD76O9/NxHv4rlsU0u5Yfi8tK3sLZy+p/mO8DdXxw0j0sZzknMSj9Xzm/Q0gU0KMeAcWPlkWl/sxjHZt1VZmVOk9vg5L1Bza+TCIX4bvkDNuKlEMWq5zn92bR29EXrpjVCuuwqhNW/WQ3nV9EivfPAl/z3TgehRNhbs0P3Cj5N85djJ+owIDAQAB",
   "action": {
     "default_title": "拾页",

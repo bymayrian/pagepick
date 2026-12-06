@@ -476,20 +476,50 @@
             thumbnail: media.poster || undefined, groupId: `page-media-${index}`, quality: '当前播放器'});
         }
       }
+      if (!assets.some(asset => asset.kind === 'audio' || asset.kind === 'video')) {
+        let nextEpisode = null;
+        const nextScript = doc.getElementById?.('__NEXT_DATA__') || doc.querySelector?.('script#__NEXT_DATA__');
+        if (nextScript?.textContent) {
+          const parsed = parseJson(nextScript.textContent);
+          nextEpisode = parsed?.props?.pageProps?.episode || parsed?.props?.pageProps?.podcastEpisode || null;
+        }
+        const episodeAudio = nextEpisode?.enclosure?.url || nextEpisode?.media?.source?.url || meta('og:audio:secure_url') || meta('og:audio');
+        if (episodeAudio) {
+          const epDuration = Number(nextEpisode?.duration);
+          push({
+            kind: 'audio',
+            url: episodeAudio,
+            duration: Number.isFinite(epDuration) && epDuration > 0 ? epDuration : undefined,
+            thumbnail: mediaUrl(nextEpisode?.image?.picUrl || nextEpisode?.podcast?.image?.picUrl || meta('og:image'), sourceUrl) || undefined,
+            groupId: 'page-episode-audio',
+            quality: '播客音频',
+          });
+        }
+      }
     }
     if (platform !== 'website') push({kind: 'page-video', url: sourceUrl, quality: '由下载器解析页面', groupId: 'page-link'});
     if (['douyin', 'xiaohongshu'].includes(platform)) warnings.push('只采集当前作品已加载的地址，不保证无水印；未加载的图集图片需在网页中浏览后重新采集。');
     if (platform === 'youtube') warnings.push('YouTube 视频通过本地下载器解析，浏览器扩展不提取账号凭据；受访问限制的视频可能无法下载。');
     if (assets.length >= MAX_ASSETS) warnings.push(`本次最多采集 ${MAX_ASSETS} 项素材，可缩小页面范围后再试。`);
 
-    const capture = {sourceUrl, title, platform, assets, article: extractArticle(doc, sourceUrl, title), warnings, parts,
+    const article = extractArticle(doc, sourceUrl, title);
+    if (!article.text) {
+      const nextScript = doc.getElementById?.('__NEXT_DATA__') || doc.querySelector?.('script#__NEXT_DATA__');
+      const ep = nextScript?.textContent ? parseJson(nextScript.textContent)?.props?.pageProps?.episode : null;
+      if (typeof ep?.description === 'string' && ep.description.trim()) {
+        const cleanDesc = ep.description.replace(/\r\n?/g, '\n').trim().slice(0, 1500000);
+        article.text = cleanDesc;
+        article.markdown = cleanDesc;
+      }
+    }
+    const capture = {sourceUrl, title, platform, assets, article, warnings, parts,
       capturedAt: new Date().toISOString()};
     if (options.subtitles === true) return collectTranscript(doc, capture, initialState, youtubeState).then(transcript => ({...capture, transcript}));
     return capture;
   }
 
   function extractArticle(doc, sourceUrl, title) {
-    const source = doc.querySelector('article') || doc.querySelector('main') || doc.querySelector('[role="main"]') || doc.body;
+    const source = doc.querySelector('article') || doc.querySelector('[class*="shownotes" i], .sn-content') || doc.querySelector('main') || doc.querySelector('[role="main"]') || doc.body;
     if (!source) return {title, text: '', markdown: ''};
     const clone = source.cloneNode(true);
     clone.querySelectorAll('script,style,noscript,nav,footer,aside,form,input,textarea,button,select,iframe,svg,canvas,[contenteditable="true"],[hidden],[aria-hidden="true"]').forEach(node => node.remove());

@@ -10,42 +10,356 @@
 <body>
   <main>
     <header class="masthead">
-      <div class="brand"><img class="brand-logo" src="icons/logo.svg" width="21" height="24" alt="" aria-hidden="true"><div><h1>拾页</h1><p id="pageTitle">读取当前标签页…</p></div></div>
-      <button id="historyButton" class="text-button history-button" type="button" aria-controls="historyPanel">下载记录 <span aria-hidden="true">›</span></button>
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <img class="brand-logo" src="icons/logo.svg" width="18" height="20" alt="">
+        </div>
+        <div class="brand-meta">
+          <div class="brand-title-row">
+            <h1>拾页</h1>
+            <div class="connection">
+              <span id="status" class="waking" role="status" aria-label="检查服务状态" title="检查服务状态"></span>
+              <button id="reconnect" class="pill-action" type="button" hidden>重试</button>
+            </div>
+          </div>
+          <p id="pageTitle">读取当前标签页…</p>
+        </div>
+      </div>
+      <button id="historyButton" class="toolbar-button history-button" type="button" aria-controls="historyPanel">
+        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.25"/>
+          <path d="M8 4.75v3.5l2.25 1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>下载记录</span>
+      </button>
     </header>
-    <div class="connection"><span id="status" role="status">连接本地服务…</span><button id="reconnect" class="text-button" type="button" hidden>连接</button></div>
 
     <div id="workspacePanel" class="workspace-panel">
-      <nav class="mode-tabs" aria-label="保存方式"><button data-mode="media" type="button" aria-pressed="true" aria-controls="mediaPanel"><span>01</span>素材下载</button><button data-mode="transcript" type="button" aria-pressed="false" aria-controls="transcriptPanel"><span>02</span>文案下载</button><button data-mode="article" type="button" aria-pressed="false" aria-controls="articlePanel"><span>03</span>图文收藏</button><button data-mode="page" type="button" aria-pressed="false" aria-controls="pagePanel"><span>04</span>整页保存</button></nav>
+      <div class="mode-tabs-wrap">
+        <nav class="mode-tabs" aria-label="保存方式">
+          <button data-mode="media" type="button" aria-pressed="true" aria-controls="mediaPanel">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="2" y="2.75" width="12" height="10.5" rx="2"/>
+              <path d="M6.75 6l3.5 2-3.5 2V6z" fill="currentColor" stroke="none"/>
+            </svg>
+            <span>素材下载</span>
+          </button>
+          <button data-mode="transcript" type="button" aria-pressed="false" aria-controls="transcriptPanel">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="5.75" y="2" width="4.5" height="7" rx="2.25"/>
+              <path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.25M5.75 14.25h4.5" stroke-linecap="round"/>
+            </svg>
+            <span>转文字</span>
+          </button>
+          <button data-mode="article" type="button" aria-pressed="false" aria-controls="articlePanel">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="2.75" y="2.25" width="10.5" height="11.5" rx="1.75"/>
+              <path d="M5.25 5.5h5.5M5.25 8.25h5.5M5.25 11h3.5" stroke-linecap="round"/>
+            </svg>
+            <span>图文收藏</span>
+          </button>
+          <button data-mode="page" type="button" aria-pressed="false" aria-controls="pagePanel">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="2.25" y="2.75" width="11.5" height="10.5" rx="2"/>
+              <path d="M2.25 5.75h11.5"/>
+            </svg>
+            <span>整页保存</span>
+          </button>
+        </nav>
+      </div>
+
       <div class="workspace-scroll">
-        <p id="offlineHelp" class="hint offline-help" hidden></p>
-        <section id="mediaPanel" aria-label="下载素材">
-          <div class="scan-row"><div class="choices"><label><input id="includeImages" type="checkbox" checked>图片</label><label><input id="includeVideos" type="checkbox" checked>视频 / 音频</label><label><input id="includeBackgrounds" type="checkbox" checked>背景图</label></div><button id="scan" class="scan-button" type="button">识别当前页</button></div>
-          <div class="filter-row"><label for="minimumSize">图片尺寸<select id="minimumSize"><option value="0">全部尺寸</option><option value="100" selected>短边 ≥ 100 px</option><option value="300">短边 ≥ 300 px</option><option value="600">短边 ≥ 600 px</option><option value="1000">短边 ≥ 1000 px</option></select></label><p>先播放视频或滚动加载图片，再识别</p></div>
-          <div id="partControls" class="parts" hidden><div class="row"><p id="partSummary"></p><button id="allParts" class="text-button" type="button">采集全部分段</button></div><details><summary>查看各分段</summary><div id="partLinks"></div></details></div>
-          <div id="batchProgress" class="parts batch-progress" hidden><div class="row"><p id="batchLabel" role="status"></p><button id="cancelBatch" class="text-button" type="button">取消采集</button></div><progress id="batchMeter" max="1" value="0"></progress></div>
-          <div id="results" hidden><div class="row result-heading"><strong id="assetCount">等待选择素材</strong><div class="selection-actions"><button id="selectBest" class="text-button" type="button">推荐选择</button><button id="selectAll" class="text-button" type="button">全选</button><button id="selectNone" class="text-button" type="button">清空</button></div></div><div id="assets" class="assets" aria-label="可选择的素材"></div><div class="direct-row"><button id="directMedia" class="text-button" type="button">浏览器直接保存</button><span>适用于原图与独立媒体文件</span></div></div><div class="capture-placeholder"><span aria-hidden="true">↙</span><p>挑选当前页的图片与视频</p><small>点击「识别当前页」，确认素材后即可下载</small></div>
+        <p id="offlineHelp" class="callout callout-warn offline-help" hidden></p>
+
+        <section id="mediaPanel" class="panel-stack" aria-label="下载素材">
+          <div class="card toolbar-card">
+            <div class="scan-row">
+              <div class="choices filter-chips">
+                <label class="chip"><input id="includeImages" type="checkbox" checked><span>图片</span></label>
+                <label class="chip"><input id="includeVideos" type="checkbox" checked><span>视频 / 音频</span></label>
+                <label class="chip"><input id="includeBackgrounds" type="checkbox" checked><span>背景图</span></label>
+              </div>
+              <button id="scan" class="secondary-btn scan-button" type="button">
+                <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <path d="M13.25 8A5.25 5.25 0 1 1 11.7 4.3M13.25 2.75v3h-3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>重新识别</span>
+              </button>
+            </div>
+            <div class="filter-row">
+              <label class="inline-select" for="minimumSize">
+                <span>图片过滤</span>
+                <select id="minimumSize">
+                  <option value="0">全部尺寸</option>
+                  <option value="100" selected>短边 ≥ 100 px</option>
+                  <option value="300">短边 ≥ 300 px</option>
+                  <option value="600">短边 ≥ 600 px</option>
+                  <option value="1000">短边 ≥ 1000 px</option>
+                </select>
+              </label>
+              <p class="filter-tip">先播放视频或滚动加载图片，再点识别</p>
+            </div>
+          </div>
+
+          <div id="partControls" class="card parts" hidden>
+            <div class="row">
+              <p id="partSummary" class="part-badge"></p>
+              <button id="allParts" class="secondary-btn compact-btn" type="button">采集全部分段</button>
+            </div>
+            <details>
+              <summary>查看各分段列表</summary>
+              <div id="partLinks"></div>
+            </details>
+          </div>
+
+          <div id="batchProgress" class="card parts batch-progress" hidden>
+            <div class="row">
+              <p id="batchLabel" role="status"></p>
+              <button id="cancelBatch" class="text-button danger-text" type="button">取消采集</button>
+            </div>
+            <progress id="batchMeter" max="1" value="0"></progress>
+          </div>
+
+          <div id="results" class="card results-card" hidden>
+            <div class="row result-heading">
+              <strong id="assetCount">等待选择素材</strong>
+              <div class="selection-actions">
+                <button id="selectBest" class="action-chip" type="button">推荐选择</button>
+                <button id="selectAll" class="action-chip" type="button">全选</button>
+                <button id="selectNone" class="action-chip" type="button">清空</button>
+              </div>
+            </div>
+            <div id="assets" class="assets" aria-label="可选择的素材"></div>
+            <div class="direct-row">
+              <button id="directMedia" class="text-button accent-link" type="button">浏览器直接保存</button>
+              <span>适合单张原图或独立直链媒体</span>
+            </div>
+          </div>
+
+          <div class="card capture-placeholder">
+            <div class="placeholder-icon" aria-hidden="true">↙</div>
+            <p>挑选当前网页的图片与音视频</p>
+            <small>打开目标页面后自动识别，勾选即可高清保存到本地</small>
+          </div>
         </section>
 
-        <section id="transcriptPanel" hidden aria-label="下载口播文稿"><h2>下载完整口播文稿</h2><p id="transcriptSummary" class="description">处理当前视频或分段。</p><div class="choices transcript-editions" role="group" aria-label="选择文稿版本"><label><input id="transcriptOriginal" type="checkbox" checked>原文</label><label><input id="transcriptReading" type="checkbox">整理稿 · Markdown</label></div><p class="hint">整理稿合并碎字幕、按段阅读，保留原话和顺序。</p><p id="transcriptSelectionHint" class="warnings" role="alert" hidden>请至少勾选原文或整理稿。</p><p id="transcriptStrategy" class="hint">优先使用字幕，没有字幕时提取音频并在本机转写。</p><p class="hint">转写文稿会标注“未经逐句人工校对”。</p></section>
+        <section id="transcriptPanel" class="panel-stack" hidden aria-label="下载口播文稿">
+          <div class="card section-card">
+            <div class="section-header">
+              <h2>音频 / 视频转文字文稿</h2>
+              <div class="transcript-source-box">
+                <span id="transcriptSourceBadge" class="kind-badge kind-audio">音视频</span>
+                <p id="transcriptSummary" class="transcript-source-title">正在识别当前页面的音频或视频…</p>
+              </div>
+            </div>
 
-        <section id="articlePanel" hidden aria-label="保存图文"><h2>留下一篇方便重读的图文</h2><p id="articleSummary" class="description">完整提取标题、正文、配图和来源，保存时可直接归档到 Obsidian。</p><div id="articlePreview" class="article-preview" hidden></div><p class="hint">点击下方「保存图文」即可提取并保存。复杂页面请核对正文与配图。</p><button id="directArticle" class="text-button standalone-action" type="button">直接保存 Markdown · 图片保留在线链接</button></section>
+            <div class="edition-grid transcript-editions" role="group" aria-label="选择文稿版本">
+              <label class="edition-card">
+                <div class="edition-head">
+                  <input id="transcriptOriginal" type="checkbox" checked>
+                  <strong>逐句原文</strong>
+                </div>
+                <small>保留时间轴与逐句断行，可选 TXT / MD / SRT</small>
+              </label>
+              <label class="edition-card">
+                <div class="edition-head">
+                  <input id="transcriptReading" type="checkbox">
+                  <strong>整理稿 · Markdown</strong>
+                </div>
+                <small>合并碎句成自然段落，一字不改，适合放进 Obsidian</small>
+              </label>
+              <label class="edition-card wide">
+                <div class="edition-head">
+                  <input id="transcriptPageCopy" type="checkbox">
+                  <strong>页面本身的文案 · 选存</strong>
+                </div>
+                <small id="transcriptPageCopyMeta">一并保存页面上的节目简介、Shownotes 或帖子正文</small>
+              </label>
+            </div>
 
-        <section id="pagePanel" hidden aria-label="保存整页"><h2>给当前网页留一份快照</h2><p class="description">默认保存为单文件 MHTML，保留已加载的文字、图片与样式，之后可用 Chrome 离线打开。</p><div class="page-option"><div><h3>PDF / 打印</h3><p>在浏览器打印窗口选择「另存为 PDF」</p></div><button id="printPage" type="button">打开打印</button></div><div class="page-option"><div><h3>当前画面 · PNG</h3><p>保存当前可见区域，适合留存局部设计</p></div><button id="screenshot" type="button">保存截图</button></div><p class="hint">视频请单独下载；在线演示、滚动动画和未加载内容可能无法保留。当前截图功能为可见区域截图。</p></section>
+            <p id="transcriptSelectionHint" class="callout callout-warn" role="alert" hidden>请至少勾选一项要保存的文稿或页面文案。</p>
 
-        <details id="settings" class="settings"><summary><span>保存设置</span><span id="settingsSummary" class="settings-summary">最高画质 · 桌面</span><span class="settings-chevron" aria-hidden="true">⌄</span></summary><div class="settings-content">
-          <div id="mediaSettings" class="settings-group"><label class="field" for="quality"><span>视频清晰度</span><select id="quality"><option value="best">最高可用画质</option><option value="2160">优先 4K · 2160p</option><option value="1440">优先 2K · 1440p</option><option value="1080">优先 1080p</option><option value="720">优先 720p</option><option value="480">优先 480p</option></select></label><label class="field" for="mediaFormat"><span>媒体格式</span><select id="mediaFormat"><option value="mp4">MP4 · 视频</option><option value="mkv">MKV · 视频</option><option value="original">原音轨 · 不转码</option><option value="m4a">M4A · 音频</option><option value="mp3">MP3 · 音频</option></select></label><label class="inline-choice wide"><input id="audioOnly" type="checkbox">只提取视频音频</label><p class="hint wide">图片按来源格式保存。画质以实际取得的版本为准。</p></div>
-          <div id="transcriptSettings" class="settings-group" hidden><label id="transcriptFormatField" class="field wide" for="transcriptFormat"><span>原文格式</span><select id="transcriptFormat"><option value="text">TXT · 纯文本</option><option value="markdown">Markdown · 笔记</option><option value="srt">SRT · 字幕文件</option></select></label><label class="inline-choice wide"><input id="transcriptTimestamps" type="checkbox" checked>保留时间戳</label><label class="inline-choice wide"><input id="transcribeFallback" type="checkbox" checked>没有字幕时，本地转写音频</label><p class="hint wide">本地转写目前支持中文。SRT 始终包含时间轴。</p></div>
-          <div id="articleSettings" class="settings-group" hidden><label class="field wide" for="articleFormat"><span>图文格式</span><select id="articleFormat"><option value="markdown">Markdown · 笔记与 Obsidian</option><option value="html">HTML · 离线图文</option><option value="text">TXT · 纯文本</option></select></label><p class="hint wide">Markdown / HTML 附带本地图片；纯文本保留正文与来源。</p></div>
-          <div id="pageSettings" class="settings-group" hidden><label class="field wide" for="pageFormat"><span>网页格式</span><select id="pageFormat"><option value="mhtml">MHTML · 单文件离线网页</option><option value="html">HTML · 静态正文</option></select></label><p class="hint wide">MHTML 保留页面样式；HTML 仅保存正文，不包含原网页布局与图片。</p></div>
-          <div class="settings-group destination"><label class="field wide" for="saveTarget"><span>保存位置</span><select id="saveTarget"><option value="default">桌面 · 每次新建独立文件夹</option><option value="custom">自定义文件夹</option><option value="obsidian">Obsidian · 网页收藏</option></select></label><label class="field wide" id="directoryField" for="directory" hidden><span>文件夹完整路径</span><input id="directory" type="text" placeholder="目标文件夹的完整路径" spellcheck="false"></label><label class="field wide" for="filename"><span>保存名称 <small>可选</small></span><input id="filename" type="text" maxlength="160" placeholder="留空使用网页标题"></label><p class="hint wide">文件保存在你的电脑上，同名内容不会覆盖。</p></div>
-        </div></details>
-        <div id="warnings" class="warnings" hidden></div>
+            <div id="transcriptSettings" class="transcript-inline-settings">
+              <label id="transcriptFormatField" class="field wide" for="transcriptFormat">
+                <span>原文保存格式</span>
+                <select id="transcriptFormat">
+                  <option value="text">TXT · 纯文本（带时间戳）</option>
+                  <option value="markdown">Markdown · 笔记</option>
+                  <option value="srt">SRT · 字幕文件</option>
+                </select>
+              </label>
+              <label class="inline-choice wide">
+                <input id="transcriptTimestamps" type="checkbox" checked>
+                <span>保留段落 / 逐句时间戳</span>
+              </label>
+              <label class="inline-choice wide">
+                <input id="transcribeFallback" type="checkbox" checked>
+                <span>无现成字幕时，下载音频并用本机 Whisper 离线转中文</span>
+              </label>
+            </div>
+
+            <div class="info-list">
+              <p id="transcriptStrategy" class="hint">优先读取现成字幕；播客或无字幕视频会自动提取音频并在本机转文字（同时保留原音频）。</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="articlePanel" class="panel-stack" hidden aria-label="保存图文">
+          <div class="card section-card">
+            <div class="section-header">
+              <h2>收藏离线图文笔记</h2>
+              <p id="articleSummary" class="description">提取标题、正文、配图与来源链接，可直接归档到 Obsidian。</p>
+            </div>
+            <div id="articlePreview" class="article-preview" hidden></div>
+            <div class="article-footer">
+              <p class="hint">点击下方「保存图文」会将配图一并下载到本地附件目录。</p>
+              <button id="directArticle" class="secondary-btn compact-btn standalone-action" type="button">仅存 Markdown（在线配图）</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="pagePanel" class="panel-stack" hidden aria-label="保存整页">
+          <div class="card section-card">
+            <div class="section-header">
+              <h2>留存网页完整快照</h2>
+              <p class="description">默认打包为单文件 MHTML，保留当前已加载的排版、文字与图片，可随时用 Chrome 离线打开。</p>
+            </div>
+            <div class="page-actions-group">
+              <div class="page-option">
+                <div>
+                  <h3>导出 PDF / 打印排版</h3>
+                  <p>唤起浏览器打印面板，选择「另存为 PDF」</p>
+                </div>
+                <button id="printPage" class="secondary-btn" type="button">打开打印</button>
+              </div>
+              <div class="page-option">
+                <div>
+                  <h3>当前可见画面 · PNG</h3>
+                  <p>快速截取当前窗口画面，适合留存视觉参考</p>
+                </div>
+                <button id="screenshot" class="secondary-btn" type="button">保存截图</button>
+              </div>
+            </div>
+            <p class="hint">流媒体视频请切回「素材下载」单独保存；建议先滚动页面让懒加载内容显示完整。</p>
+          </div>
+        </section>
+
+        <details id="settings" class="card settings">
+          <summary>
+            <span class="settings-title">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke-linecap="round"/>
+                <circle cx="5.5" cy="4.5" r="1.5" fill="#fff"/>
+                <circle cx="10.5" cy="8" r="1.5" fill="#fff"/>
+                <circle cx="6.5" cy="11.5" r="1.5" fill="#fff"/>
+              </svg>
+              <span>保存设置</span>
+            </span>
+            <span id="settingsSummary" class="settings-summary">最高可用画质 · 桌面</span>
+            <span class="settings-toggle-btn" aria-hidden="true">
+              <span class="settings-toggle-text"></span>
+              <svg class="settings-chevron" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M4.25 6.25L8 10l3.75-3.75" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+          </summary>
+          <div class="settings-content">
+            <div id="mediaSettings" class="settings-group">
+              <label class="field" for="quality">
+                <span>视频清晰度</span>
+                <select id="quality">
+                  <option value="best">最高可用画质</option>
+                  <option value="2160">优先 4K · 2160p</option>
+                  <option value="1440">优先 2K · 1440p</option>
+                  <option value="1080">优先 1080p</option>
+                  <option value="720">优先 720p</option>
+                  <option value="480">优先 480p</option>
+                </select>
+              </label>
+              <label class="field" for="mediaFormat">
+                <span>媒体格式</span>
+                <select id="mediaFormat">
+                  <option value="mp4">MP4 · 视频</option>
+                  <option value="mkv">MKV · 视频</option>
+                  <option value="original">原音轨 · 不转码</option>
+                  <option value="m4a">M4A · 音频</option>
+                  <option value="mp3">MP3 · 音频</option>
+                </select>
+              </label>
+              <label class="inline-choice wide">
+                <input id="audioOnly" type="checkbox">
+                <span>只提取音频轨道（适合播客、面试复盘与听写）</span>
+              </label>
+              <p class="hint wide">图片保持原格式不重压；视频画质以当前网页实际提供的最高规格为准。</p>
+            </div>
+
+            <div id="articleSettings" class="settings-group" hidden>
+              <label class="field wide" for="articleFormat">
+                <span>图文导出格式</span>
+                <select id="articleFormat">
+                  <option value="markdown">Markdown · 笔记与 Obsidian</option>
+                  <option value="html">HTML · 离线阅读页</option>
+                  <option value="text">TXT · 纯文本</option>
+                </select>
+              </label>
+              <p class="hint wide">Markdown 与 HTML 会将正文图片保存到同级 attachments 目录。</p>
+            </div>
+
+            <div id="pageSettings" class="settings-group" hidden>
+              <label class="field wide" for="pageFormat">
+                <span>网页快照格式</span>
+                <select id="pageFormat">
+                  <option value="mhtml">MHTML · 单文件完整网页</option>
+                  <option value="html">HTML · 简化静态正文</option>
+                </select>
+              </label>
+              <p class="hint wide">保留原网页视觉样式请选 MHTML；HTML 仅提取正文文字排版。</p>
+            </div>
+
+            <div class="settings-group destination">
+              <label class="field wide" for="saveTarget">
+                <span>保存位置</span>
+                <select id="saveTarget">
+                  <option value="default">桌面 · 网页素材</option>
+                  <option value="custom">自定义文件夹…</option>
+                  <option value="obsidian">Obsidian · 网页收藏</option>
+                </select>
+              </label>
+              <label class="field wide" id="directoryField" for="directory" hidden>
+                <span>文件夹完整路径</span>
+                <input id="directory" type="text" placeholder="目标文件夹的完整路径" spellcheck="false">
+              </label>
+              <label class="field wide" for="filename">
+                <span>自定义文件名 <small>选填</small></span>
+                <input id="filename" type="text" maxlength="160" placeholder="留空则自动使用清理后的网页标题">
+              </label>
+              <p class="hint wide">单个视频/图片直接保存，多文件自动归入日期文件夹，同名文件绝不覆盖。</p>
+            </div>
+          </div>
+        </details>
+
+        <div id="warnings" class="callout callout-warn warnings" hidden></div>
       </div>
-      <div id="actionBar" class="action-bar"><button id="saveButton" class="primary save-button" type="button"><span id="saveButtonText">下载所选素材</span><span aria-hidden="true">↓</span></button><p>下载可在后台继续，进度与文件见「下载记录」</p></div>
+
+      <div id="actionBar" class="action-bar">
+        <button id="saveButton" class="primary save-button" type="button">
+          <span id="saveButtonText">下载所选素材</span>
+          <span class="save-arrow" aria-hidden="true">↓</span>
+        </button>
+        <p class="action-note">提交后关闭窗口也会在后台继续处理</p>
+      </div>
     </div>
 
-    <section id="historyPanel" class="history-panel" aria-label="下载记录" hidden><div class="history-heading"><button id="backButton" class="text-button" type="button">← 返回当前页</button><h2>下载记录</h2></div><div id="jobs" class="jobs" aria-live="polite"><p class="jobs-empty">还没有下载记录。<br>保存后的文件、进度和处理结果会显示在这里。</p></div></section>
+    <section id="historyPanel" class="history-panel" aria-label="下载记录" hidden>
+      <div class="history-heading">
+        <button id="backButton" class="toolbar-button" type="button">← 返回采集</button>
+        <h2>下载记录</h2>
+      </div>
+      <div id="jobs" class="jobs" aria-live="polite">
+        <p class="jobs-empty">还没有保存记录。<br>下载的视频、图片、文稿与网页快照会显示在这里。</p>
+      </div>
+    </section>
+
     <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
   </main>
   <script src="popup.js"></script>

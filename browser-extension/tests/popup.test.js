@@ -7,7 +7,7 @@ const {parseHTML} = require('linkedom');
 const source = fs.readFileSync(require.resolve('../popup'), 'utf8');
 const html = fs.readFileSync(require.resolve('../popup.html'), 'utf8');
 
-async function popup({saved = null, restricted = false} = {}) {
+async function popup({saved = null, restricted = false, statusResponses = null} = {}) {
   const {document, window} = parseHTML(html);
   // linkedom omits live form-control state; supply browser-compatible values.
   for (const select of document.querySelectorAll('select')) {
@@ -17,6 +17,7 @@ async function popup({saved = null, restricted = false} = {}) {
   }
   for (const input of document.querySelectorAll('input[type=checkbox]')) input.checked = input.hasAttribute('checked');
   const calls = [], tabs = [], jobs = [];
+  let statusIndex = 0;
   const capture = {sourceUrl:'https://www.bilibili.com/video/BVtest/',title:'示例视频',assets:[
     {id:'hd',kind:'video',url:'https://cdn.example/hd.mp4',audioUrl:'https://cdn.example/audio.m4a',height:1080,width:1920,groupId:'p1'},
     {id:'sd',kind:'video',url:'https://cdn.example/sd.mp4',audioUrl:'https://cdn.example/audio.m4a',height:720,width:1280,groupId:'p1'},
@@ -30,9 +31,11 @@ async function popup({saved = null, restricted = false} = {}) {
     chrome:{storage:{local:{get:async key=>({[key]:local[key]}),set:async data=>Object.assign(local,data)}},
       tabs:{query:async()=>[restricted ? {id:9} : {id:9,url:capture.sourceUrl,title:capture.title}],create:async options=>tabs.push(options)},
       runtime:{sendMessage:async data=>{calls.push(data);switch(data.action){
-        case 'capture-load':return {state:saved}; case 'capture-save':return {saved:true}; case 'collect':return {capture}; case 'status':return {online:true}; case 'parts-status':return {running:false};
-        case 'submit-job':case 'submit-page':{const job={id:'job1',title:capture.title,status:'done',stage:'已完成',files:[]};jobs.push(job);return {job};}
-        case 'library-jobs':return {jobs};case 'browser-download':return {submitted:1,failed:0,skipped:0};default:throw Error(data.action);
+        case 'capture-load':return {state:saved}; case 'capture-save':return {saved:true}; case 'collect':return {capture};
+        case 'status':return statusResponses ? statusResponses[Math.min(statusIndex++, statusResponses.length - 1)] : {online:true};
+        case 'parts-status':return {running:false};
+        case 'submit-job':case 'submit-page':{const job={id:'job1',title:capture.title,status:'done',stage:'已完成',files:[{id:'file1',name:'示例视频.mp4',path:'/tmp/网页素材/示例视频.mp4',size:1048576}]};jobs.push(job);return {job};}
+        case 'library-jobs':return {jobs};case 'reveal-file':return {ok:true};case 'browser-download':return {submitted:1,failed:0,skipped:0};default:throw Error(data.action);
       }}},downloads:{download:async()=>1}},
   });
   vm.runInContext(source,context);
@@ -85,7 +88,7 @@ test('transcript submission refreshes video and subtitle capture without requiri
   const stale = {sourceUrl:'https://www.bilibili.com/video/BVtest/',title:'缓存视频',assets:[],article:{text:'旧网页正文',markdown:'旧网页正文'}};
   const app=await popup({saved:{capture:stale,selection:[],mode:'transcript'}});t.after(app.cleanup);
   app.document.querySelector('#includeVideos').checked=false;
-  assert.equal(app.document.querySelector('#saveButtonText').textContent,'下载文案');
+  assert.equal(app.document.querySelector('#saveButtonText').textContent,'提取文字文稿');
   assert.equal(app.document.querySelector('#saveButton').disabled,false);
   assert.equal(app.document.querySelector('#transcriptPanel').hidden,false);
   assert.equal(app.document.querySelector('#articlePanel').hidden,true);
@@ -180,9 +183,46 @@ test('no transcript edition blocks saving before capture or job submission with 
   const collects=app.calls.filter(c=>c.action==='collect').length;
   assert.equal(app.document.querySelector('#saveButton').disabled,true);
   assert.equal(app.document.querySelector('#transcriptSelectionHint').hidden,false);
-  await assert.rejects(vm.runInContext('submit()',app.context),/至少勾选原文或整理稿/);
+  await assert.rejects(vm.runInContext('submit()',app.context),/至少勾选/);
   assert.equal(app.calls.filter(c=>c.action==='collect').length,collects);
   assert.equal(app.calls.filter(c=>c.action==='submit-job').length,0);
+  app.document.querySelector('#transcriptPageCopy').checked=true;
+  vm.runInContext('updateSelection()',app.context);
+  assert.equal(app.document.querySelector('#saveButton').disabled,false);
+  assert.equal(app.document.querySelector('#saveButtonText').textContent,'保存页面文案');
+  await vm.runInContext('submit()',app.context);
+  const copyOnly=app.calls.find(c=>c.action==='submit-job');
+  assert.equal(copyOnly.options.transcriptOriginal,false);
+  assert.equal(copyOnly.options.transcriptReading,false);
+  assert.equal(copyOnly.options.transcriptPageCopy,true);
   vm.runInContext('setMode("article")',app.context);
   assert.equal(app.document.querySelector('#saveButton').disabled,false);
+});
+
+test('completed job card renders Finder reveal button and sends reveal-file request',async t=>{
+  const app=await popup();t.after(app.cleanup);
+  await vm.runInContext('submit()',app.context);
+  const revealButton=[...app.document.querySelectorAll('#jobs button')].find(btn=>btn.textContent.includes('在访达中显示'));
+  assert.ok(revealButton,'expected Finder reveal button');
+  revealButton.click();
+  await new Promise(resolve=>setImmediate(resolve));
+  const revealCall=app.calls.find(c=>c.action==='reveal-file');
+  assert.deepEqual(JSON.parse(JSON.stringify(revealCall)),{action:'reveal-file',jobId:'job1',fileId:'file1'});
+});
+
+test('popup silently wakes sleeping service into minimal green dot and only warns on real failure',async t=>{
+  const woken=await popup({statusResponses:[{online:false},{online:true}]});t.after(woken.cleanup);
+  const statusCalls=woken.calls.filter(c=>c.action==='status');
+  assert.deepEqual(JSON.parse(JSON.stringify(statusCalls)),[{action:'status',start:false},{action:'status',start:true}]);
+  assert.equal(woken.document.querySelector('#status').className,'ready');
+  assert.equal(woken.document.querySelector('#status').textContent,'');
+  assert.equal(woken.document.querySelector('#offlineHelp').hidden,true);
+  assert.equal(woken.document.querySelector('#reconnect').hidden,true);
+
+  const failed=await popup({statusResponses:[{online:false},{online:false,error:'端口 5179 被占用'}]});t.after(failed.cleanup);
+  assert.equal(failed.document.querySelector('#status').className,'offline');
+  assert.equal(failed.document.querySelector('#status').textContent,'未连接');
+  assert.equal(failed.document.querySelector('#reconnect').hidden,false);
+  assert.equal(failed.document.querySelector('#offlineHelp').hidden,false);
+  assert.match(failed.document.querySelector('#offlineHelp').textContent,/端口 5179 被占用/);
 });

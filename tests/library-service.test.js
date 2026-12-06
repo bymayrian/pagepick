@@ -11,8 +11,9 @@ const {renderTranscript} = require('../lib/transcript-service');
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jC1sAAAAASUVORK5CYII=';
 const engine = { available: false, command: '', argsPrefix: [], ffmpegPath: '' };
 let ffmpegPath = '';
-const ffmpeg = process.env.FFMPEG_PATH || 'ffmpeg';
-try { execFileSync(ffmpeg, ['-version'], { stdio: 'ignore' }); ffmpegPath = ffmpeg; } catch {}
+for (const python of ['.venv-media/bin/python', '.venv/bin/python']) {
+  try { ffmpegPath = execFileSync(python, ['-c', 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); break; } catch {}
+}
 
 async function request(service, method, pathname, payload) {
   const raw = payload === undefined ? '' : JSON.stringify(payload);
@@ -305,4 +306,53 @@ test('real FFmpeg merges video/audio, checks specs and extracts original audio w
   const before = execFileSync(ffmpegPath, ['-v', 'error', '-i', audioPath, '-map', '0:a:0', '-c', 'copy', '-f', 'hash', '-hash', 'sha256', '-'], { encoding: 'utf8' });
   const after = execFileSync(ffmpegPath, ['-v', 'error', '-i', original.files[0].path, '-map', '0:a:0', '-c', 'copy', '-f', 'hash', '-hash', 'sha256', '-'], { encoding: 'utf8' });
   assert.equal(before, after, 'original audio packet content must remain identical');
+});
+
+test('single media saves directly with clean title, multi-asset creates dated folder, and reveal locates saved file', async t => {
+  const revealed = [];
+  const { service, directory } = await fixture(t, { revealFile: async target => { revealed.push(target); } });
+  const singleId = await capture(service, { title: 'AI漫剧岗面试复盘_哔哩哔哩_bilibili', assets: [{ id: 'one', kind: 'image', url: PNG }] });
+  const singleJob = await startJob(service, { captureId: singleId, mode: 'media', assetIds: ['one'] });
+  assert.equal(singleJob.status, 'done', singleJob.error);
+  assert.equal(singleJob.files[0].name, 'AI漫剧岗面试复盘.png');
+  assert.equal(path.dirname(singleJob.files[0].path), directory);
+
+  const multiId = await capture(service, { title: '多图合集 - 小红书', assets: [{ id: 'a', kind: 'image', url: PNG }, { id: 'b', kind: 'image', url: PNG }] });
+  const multiJob = await startJob(service, { captureId: multiId, mode: 'media', assetIds: ['a', 'b'] });
+  assert.equal(multiJob.status, 'done', multiJob.error);
+  assert.match(path.basename(path.dirname(multiJob.files[0].path)), /^\d{4}-\d{2}-\d{2} 多图合集$/);
+  assert.equal(multiJob.files[0].name, '001-图片.png');
+  assert.equal(multiJob.files[1].name, '002-图片.png');
+
+  const ok = await request(service, 'POST', `/api/library/files/${singleJob.id}/${singleJob.files[0].id}/reveal`, {});
+  assert.equal(ok.status, 200);
+  assert.deepEqual(revealed, [singleJob.files[0].path]);
+  const missing = await request(service, 'POST', `/api/library/files/${singleJob.id}/nonexistent/reveal`, {});
+  assert.equal(missing.status, 404);
+});
+
+test('optional page copy can be saved alongside spoken transcript or standalone without audio work', async t => {
+  let downloads = 0;
+  const { service, directory } = await fixture(t, { downloadAsset: async () => { downloads++; } });
+  const id = await capture(service, {
+    title: 'Vol.35 和一线AI产品经理聊聊 | 小宇宙 - 听播客，上小宇宙',
+    article: { title: 'Vol.35 和一线AI产品经理聊聊', byline: '灰度上线', text: '本期节目简介与时间轴。', markdown: '本期节目简介与时间轴。' },
+    transcript: { tracks: [{ language: 'zh', entries: [{ start: 0, end: 3, text: '大家好欢迎收听。' }] }] },
+  });
+
+  const together = await startJob(service, { captureId: id, mode: 'transcript', options: { transcriptOriginal: false, transcriptReading: true, transcriptPageCopy: true } });
+  assert.equal(together.status, 'done', together.error);
+  assert.deepEqual(together.transcript.outputs, ['reading', 'page-copy']);
+  assert.equal(together.files.length, 2);
+  const copyFile = together.files.find(file => file.name.endsWith(' 页面文案.md'));
+  assert.ok(copyFile);
+  assert.match(await fs.readFile(copyFile.path, 'utf8'), /本期节目简介与时间轴。/);
+
+  const copyOnly = await startJob(service, { captureId: id, mode: 'transcript', options: { transcriptOriginal: false, transcriptReading: false, transcriptPageCopy: true } });
+  assert.equal(copyOnly.status, 'done', copyOnly.error);
+  assert.equal(downloads, 0);
+  assert.deepEqual(copyOnly.transcript.outputs, ['page-copy']);
+  assert.equal(copyOnly.files.length, 1);
+  assert.equal(path.dirname(copyOnly.files[0].path), directory);
+  assert.equal(copyOnly.files[0].name, 'Vol.35 和一线AI产品经理聊聊 文案.md');
 });

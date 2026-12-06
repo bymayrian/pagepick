@@ -52,7 +52,7 @@ function jsonBytes(value) { return new TextEncoder().encode(JSON.stringify(value
 
 async function libraryRequest({method = 'GET', path, body, start = false}) {
   const readAllowed = /^\/api\/library\/(?:status|jobs(?:\/[A-Za-z0-9_-]{1,120})?)$/;
-  const writeAllowed = /^\/api\/library\/(?:captures|jobs(?:\/[A-Za-z0-9_-]{1,120}\/cancel)?)$/;
+  const writeAllowed = /^\/api\/library\/(?:captures|jobs(?:\/[A-Za-z0-9_-]{1,120}\/cancel)?|files\/[A-Za-z0-9_-]{1,120}\/[A-Za-z0-9_-]{1,120}\/reveal)$/;
   if (!((method === 'GET' && readAllowed.test(path)) || (method === 'POST' && writeAllowed.test(path)))) {
     throw new Error('不允许访问这个本地接口。');
   }
@@ -159,26 +159,28 @@ function downloadAddress(asset) {
   } catch { return ''; }
 }
 
-function downloadFilename(asset, title, index) {
+function downloadFilename(asset, title, index, total = 1) {
   let extension;
   if (asset.url.startsWith('data:')) extension = asset.url.match(/^data:image\/(png|jpeg|webp|gif|avif);/i)?.[1];
   else extension = new URL(asset.url).pathname.match(/\.(jpg|jpeg|png|gif|webp|avif|mp4|webm|mov|m4a|mp3|ogg|wav)$/i)?.[1];
   // The real MIME type is not known for extensionless CDN URLs. Let Chrome decide.
   if (!extension) return undefined;
   if (extension === 'jpeg') extension = 'jpg';
-  const safe = (typeof title === 'string' ? title : '素材').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/^\.+/, '').slice(0, 100) || '素材';
-  return `${safe}_${String(index + 1).padStart(3, '0')}.${extension}`;
+  const cleaned = String(typeof title === 'string' ? title : '素材').replace(/(?:[\s_\-—｜|·]+(?:哔哩哔哩[\s_]*bilibili|bilibili|哔哩哔哩|YouTube|小红书|抖音|知乎))+$/gi, '').trim() || String(title || '素材');
+  const safe = cleaned.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/^\.+/, '').slice(0, 100) || '素材';
+  return total > 1 ? `${safe}_${String(index + 1).padStart(3, '0')}.${extension}` : `${safe}.${extension}`;
 }
 
 async function browserDownload({assets, title}) {
   if (!Array.isArray(assets) || !assets.length) throw new Error('请先选择要下载的素材。');
   let submitted = 0, failed = 0, skipped = Math.max(0, assets.length - 1500);
   const seen = new Set();
-  for (const [index, asset] of assets.slice(0, 1500).entries()) {
+  const list = assets.slice(0, 1500);
+  for (const [index, asset] of list.entries()) {
     const url = downloadAddress(asset);
     if (!url || seen.has(url)) { skipped++; continue; }
     seen.add(url);
-    const filename = downloadFilename(asset, title, index);
+    const filename = downloadFilename(asset, title, index, list.length);
     try {
       await chrome.downloads.download({url, ...(filename ? {filename} : {}), conflictAction: 'uniquify', saveAs: false});
       submitted++;
@@ -348,6 +350,12 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
         if (!/^[A-Za-z0-9_-]{1,120}$/.test(message.jobId || '')) throw new Error('任务编号无效。');
         const job = await libraryRequest({method: 'POST', path: `/api/library/jobs/${message.jobId}/cancel`, body: {}});
         return {job: job.job || job};
+      }
+      case 'reveal-file': {
+        if (!/^[A-Za-z0-9_-]{1,120}$/.test(message.jobId || '') || !/^[A-Za-z0-9_-]{1,120}$/.test(message.fileId || '')) {
+          throw new Error('文件编号无效。');
+        }
+        return libraryRequest({method: 'POST', path: `/api/library/files/${message.jobId}/${message.fileId}/reveal`, body: {}, start: true});
       }
       case 'parts-start': return collectAllParts(message.capture, message.tabId);
       case 'parts-status': return batch ? {running: batch.running, done: batch.done, total: batch.total,
