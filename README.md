@@ -1,4 +1,6 @@
-# 拾页 · 素材下载器 (v2.0)
+# 拾页 · PagePick (v2.0)
+
+**中文** | [English](#english)
 
 拾页是一个原生 macOS 工具风格的 Chrome 扩展。打开网页点击工具栏图标，即可挑选图片、视频或音轨，将播客音频与无字幕视频离线转成文字文稿，顺带保存节目简介（Shownotes）或离线图文，也可把当前网页打包成单文件 MHTML。所有文件保存在本机，支持一键在访达（Finder）中定位，图文和 Markdown 文稿可直接归档到 Obsidian。
 
@@ -19,7 +21,7 @@
 
 ## 安装
 
-1. 下载本仓库源码并解压，或运行 `git clone https://github.com/rw174655-ux/pagepick.git`。
+1. 下载本仓库源码并解压，或运行 `git clone https://github.com/bymayrian/pagepick.git`。
 2. 在 Chrome 打开 `chrome://extensions`，启用「开发者模式」，通过「加载已解压的扩展程序」选择 `browser-extension` 文件夹。
 3. 需要下载合并高清视频、音频转文字、保存离线图文或 MHTML 时，配置下面的本地助手。只想用「浏览器直接保存」下载单张原图、导出在线配图 Markdown，或使用截图和打印入口，可仅安装扩展。
 
@@ -75,3 +77,38 @@ npm test
 ## 许可证
 
 本项目采用 [MIT 许可证](LICENSE)。
+
+---
+
+<a id="english"></a>
+
+## English
+
+**PagePick (拾页)** is a native macOS-styled Chrome extension for extracting and downloading media and reading materials from web pages—saving everything locally on your Mac with one-click Finder reveal and optional Obsidian archiving.
+
+| Mode | What You Can Save |
+| --- | --- |
+| **Media Download** | Original-format images, MP4/MKV videos, and raw/M4A/MP3 audio tracks |
+| **Transcription** | Platform subtitles or offline local **Whisper** speech-to-text (`TXT` / `Markdown` / `SRT`), paragraph-merged transcripts, plus optional page **Shownotes** |
+| **Article Clipper** | Clean article title, body, local images, and source link exported as Markdown, HTML, or plain text |
+| **Full-Page Archive** | Single-file MHTML snapshot, static article HTML, print PDF, or visible-viewport screenshot |
+
+### Quick Start
+
+1. Clone the repository:
+   ```sh
+   git clone https://github.com/bymayrian/pagepick.git
+   cd pagepick
+   ```
+2. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the `browser-extension/` folder.
+3. For HD video merging, audio transcription, offline articles, and MHTML archiving, install **Node.js 18+**, **yt-dlp**, and **FFmpeg**, then start the local companion (`127.0.0.1:5179`):
+   ```sh
+   npm start
+   # Optional on macOS: register Chrome Native Messaging for silent auto-wake
+   node scripts/install-native-host.cjs
+   ```
+   *(See the Chinese section above for optional offline `whisper.cpp` setup.)*
+
+### License
+
+Released under the [MIT License](LICENSE).
