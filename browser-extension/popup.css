@@ -1248,29 +1248,80 @@ progress {
   font-size: 11px;
   text-align: center;
   margin-top: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
 }
 
-.feedback {
+.dot-sep {
+  opacity: 0.6;
+}
+
+.inline-report-link {
+  border: 0;
+  background: transparent;
+  padding: 0 2px;
+  min-height: 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  box-shadow: none;
+}
+
+.inline-report-link:hover:not(:disabled) {
+  background: transparent;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.feedback-bar {
   flex-shrink: 0;
-  font-size: 12px;
-  line-height: 1.5;
-  max-height: 54px;
-  overflow-y: auto;
-  overflow-wrap: anywhere;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding: 7px 14px;
   border-top: 1px solid var(--line);
   background: #edf5ff;
+}
+
+.feedback-bar.error {
+  background: var(--error-soft);
+}
+
+.feedback {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  max-height: 52px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
   color: #0052a8;
   font-weight: 500;
 }
 
-.feedback:empty {
-  display: none;
+.feedback.error {
+  color: var(--error);
 }
 
-.feedback.error {
-  background: var(--error-soft);
+.feedback-report-btn {
+  flex-shrink: 0;
+  min-height: 24px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(197, 40, 40, 0.3);
+  background: #ffffff;
   color: var(--error);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.feedback-report-btn:hover:not(:disabled) {
+  background: #fff5f5;
+  border-color: rgba(197, 40, 40, 0.55);
 }
 
 /* ==========================================================================
@@ -1389,16 +1440,27 @@ progress {
   color: var(--ink-secondary);
 }
 
-.job-error {
+.job-error-wrap {
   margin-top: 8px;
   padding: 7px 9px;
   border-radius: 6px;
   background: var(--error-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.job-error {
   color: var(--error);
   font-size: 11.5px;
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.job-error-actions {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .job-warnings {

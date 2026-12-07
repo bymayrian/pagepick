@@ -226,3 +226,20 @@ test('popup silently wakes sleeping service into minimal green dot and only warn
   assert.equal(failed.document.querySelector('#offlineHelp').hidden,false);
   assert.match(failed.document.querySelector('#offlineHelp').textContent,/端口 5179 被占用/);
 });
+
+test('error feedback surfaces one-click diagnostic ticket link without leaking private URL query strings',async t=>{
+  const app=await popup();t.after(app.cleanup);
+  app.capture.sourceUrl='https://www.bilibili.com/video/BVtest/?sessdata=secret_token';
+  vm.runInContext('message("解析视频音轨失败", true)',app.context);
+  const reportBtn=app.document.querySelector('#feedbackReport');
+  assert.equal(reportBtn.hidden,false);
+  reportBtn.click();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(app.tabs.length,1);
+  const issueUrl=new URL(app.tabs[0].url);
+  assert.equal(`${issueUrl.origin}${issueUrl.pathname}`,'https://github.com/bymayrian/pagepick/issues/new');
+  assert.equal(issueUrl.searchParams.get('template'),'bug_report.yml');
+  assert.equal(issueUrl.searchParams.get('site'),'www.bilibili.com');
+  assert.match(issueUrl.searchParams.get('diagnostics'),/解析视频音轨失败/);
+  assert.doesNotMatch(app.tabs[0].url,/secret_token/);
+});

@@ -6,11 +6,52 @@ const selected = new Set();
 let currentTab, capture = null, mode = 'media', online = false, busy = false, historyOpen = false;
 let batchTimer, jobsTimer, saveTimer;
 const PREFERENCE_KEY = 'shiye.popup.preferences';
+const ISSUE_NEW_URL = 'https://github.com/bymayrian/pagepick/issues/new';
+let lastErrorText = '';
 
 function message(text, error = false) {
+  const bar = $('#feedbackBar');
   const node = $('#feedback');
+  const reportBtn = $('#feedbackReport');
   node.textContent = text;
   node.className = `feedback${error ? ' error' : ''}`;
+  if (bar) {
+    bar.hidden = !text;
+    bar.className = `feedback-bar${error ? ' error' : ''}`;
+  }
+  if (error && text) lastErrorText = text;
+  if (reportBtn) reportBtn.hidden = !(error && text);
+}
+
+function buildIssueUrl({errorText = lastErrorText, contextMode = mode} = {}) {
+  const version = chrome.runtime.getManifest?.()?.version || '2.0.0';
+  const modeLabels = {media: '素材下载', transcript: '转文字', article: '图文收藏', page: '整页保存'};
+  const modeLabel = modeLabels[contextMode] || contextMode;
+  let siteHost = '';
+  try {
+    const rawUrl = capture?.sourceUrl || currentTab?.url || '';
+    if (/^https?:\/\//.test(rawUrl)) siteHost = new URL(rawUrl).hostname;
+  } catch { /* Restricted tab */ }
+  const cleanErr = String(errorText || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  const titleSummary = cleanErr ? cleanErr.slice(0, 48) : `${modeLabel}问题反馈`;
+  const diagnostics = [
+    `插件版本：v${version}`,
+    `当前模式：${modeLabel} (${contextMode})`,
+    `本地服务：${online ? '已连接' : '未连接'}`,
+    ...(siteHost ? [`页面域名：${siteHost}`] : []),
+    ...(cleanErr ? [`最近提示：${cleanErr}`] : []),
+  ].join('\n');
+  const url = new URL(ISSUE_NEW_URL);
+  url.searchParams.set('template', 'bug_report.yml');
+  url.searchParams.set('title', `[问题反馈] ${siteHost ? `${siteHost} · ` : ''}${titleSummary}`);
+  if (siteHost) url.searchParams.set('site', siteHost);
+  url.searchParams.set('diagnostics', diagnostics);
+  return url.href;
+}
+
+async function openIssueTicket(details = {}) {
+  const url = buildIssueUrl(details);
+  await chrome.tabs.create({url});
 }
 
 function cleanTitleText(value) {
@@ -572,10 +613,21 @@ function jobElement(job, index = 0) {
   }
 
   if (job.error) {
+    const wrap = document.createElement('div');
+    wrap.className = 'job-error-wrap';
     const error = document.createElement('p');
     error.className = 'job-error';
     error.textContent = job.error;
-    item.append(error);
+    const actions = document.createElement('div');
+    actions.className = 'job-error-actions';
+    const report = document.createElement('button');
+    report.type = 'button';
+    report.className = 'feedback-report-btn';
+    report.textContent = '提交工单 ↗';
+    report.addEventListener('click', () => openIssueTicket({errorText: job.error, contextMode: job.mode || mode}).catch(() => {}));
+    actions.append(report);
+    wrap.append(error, actions);
+    item.append(wrap);
   }
 
   if (job.warnings?.length) {
@@ -780,6 +832,9 @@ function mount() {
     $(`#${id}`).addEventListener('change', () => { updateSelection(); remember(); });
   }
   $('#historyButton').addEventListener('click', () => showHistory().catch(error => message(error.message, true)));
+  for (const id of ['reportIssueButton', 'historyReportButton', 'feedbackReport']) {
+    $(`#${id}`)?.addEventListener('click', () => openIssueTicket().catch(() => {}));
+  }
   $('#backButton').addEventListener('click', () => {
     historyOpen = false;
     clearTimeout(jobsTimer);

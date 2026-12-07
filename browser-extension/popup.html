@@ -346,7 +346,11 @@
           <span id="saveButtonText">下载所选素材</span>
           <span class="save-arrow" aria-hidden="true">↓</span>
         </button>
-        <p class="action-note">提交后关闭窗口也会在后台继续处理</p>
+        <p class="action-note">
+          <span>提交后关闭窗口也会在后台继续处理</span>
+          <span class="dot-sep" aria-hidden="true">·</span>
+          <button id="reportIssueButton" class="inline-report-link" type="button">反馈问题 ↗</button>
+        </p>
       </div>
     </div>
 
@@ -354,13 +358,17 @@
       <div class="history-heading">
         <button id="backButton" class="toolbar-button" type="button">← 返回采集</button>
         <h2>下载记录</h2>
+        <button id="historyReportButton" class="inline-report-link" type="button">反馈问题 ↗</button>
       </div>
       <div id="jobs" class="jobs" aria-live="polite">
         <p class="jobs-empty">还没有保存记录。<br>下载的视频、图片、文稿与网页快照会显示在这里。</p>
       </div>
     </section>
 
-    <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+    <div id="feedbackBar" class="feedback-bar" hidden>
+      <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+      <button id="feedbackReport" class="feedback-report-btn" type="button" hidden>提交工单 ↗</button>
+    </div>
   </main>
   <script src="popup.js"></script>
 </body>

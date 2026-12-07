@@ -74,6 +74,14 @@ npm run check
 npm test
 ```
 
+## 问题反馈与联系
+
+使用过程中如果遇到网站无法识别、下载报错或有任何改进建议：
+
+- **插件内一键提单**：在「拾页」浮层底部点击 **「反馈问题」**（报错提示条和失败任务卡片旁也会直接出现 **「提交工单 ↗」** 按钮），会自动带上插件版本、当前模式与报错信息跳转到预填好的工单页。
+- **GitHub 工单入口**：直接前往 [Issues 页面新建问题反馈或功能建议](https://github.com/bymayrian/pagepick/issues/new/choose)。
+- **联系作者**：[mayrian.top](https://mayrian.top) · GitHub [@bymayrian](https://github.com/bymayrian)
+
 ## 许可证
 
 本项目采用 [MIT 许可证](LICENSE)。
@@ -108,6 +116,12 @@ npm test
    node scripts/install-native-host.cjs
    ```
    *(See the Chinese section above for optional offline `whisper.cpp` setup.)*
+
+### Feedback & Support
+
+- **One-Click Diagnostic Ticket in Extension**: Click **反馈问题 / 提交工单 ↗** inside the popup (automatically appears next to errors and failed jobs) to open a pre-filled GitHub Issue with diagnostic details.
+- **GitHub Issues**: [Submit a Bug Report or Feature Request](https://github.com/bymayrian/pagepick/issues/new/choose)
+- **Contact Author**: [mayrian.top](https://mayrian.top) · [@bymayrian](https://github.com/bymayrian)
 
 ### License
 

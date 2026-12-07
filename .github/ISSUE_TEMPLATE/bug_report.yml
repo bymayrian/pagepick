@@ -1,0 +1,34 @@
+name: 问题反馈 · Bug Report
+description: 下载失败、页面无法识别、转文字报错或界面异常（插件内点击“提交工单”会自动预填诊断信息）
+title: "[问题反馈] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！如果你是从「拾页」插件内点击跳转过来的，下方的诊断信息已经自动填好，补充一两句现象点右下角提交即可，我收到工单后会尽快排查。
+  - type: textarea
+    id: summary
+    attributes:
+      label: 遇到了什么问题 / What happened?
+      description: 简单描述你点了哪个按钮、期望发生什么、实际出现了什么情况。
+      placeholder: 例如：在 B 站某个分 P 视频点“提取文字文稿”提示未找到音轨…
+    validations:
+      required: true
+  - type: input
+    id: site
+    attributes:
+      label: 问题出现的网站或示例链接 / Target Website or URL
+      description: 可填写网站域名或公开示例链接（请勿粘贴含个人隐私或登录态的参数）。
+      placeholder: 例如：www.bilibili.com 或公开视频链接
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: 自动诊断信息 / Diagnostics
+      description: 插件自动附带的版本、模式与报错记录（无需手动修改）。
+      render: text
+  - type: textarea
+    id: contact
+    attributes:
+      label: 补充说明或截图（选填） / Additional Context or Screenshots
+      description: 可以直接粘贴截图（Ctrl+V / Cmd+V），或留下方便回复你的方式。
