@@ -23,8 +23,33 @@
       if (/(^|\.)(douyin\.com|iesdouyin\.com)$/.test(host)) return 'douyin';
       if (/(^|\.)xiaohongshu\.com$/.test(host)) return 'xiaohongshu';
       if (/(^|\.)(youtube\.com|youtu\.be)$/.test(host)) return 'youtube';
+      if (/(^|\.)(x\.com|twitter\.com)$/.test(host)) return 'x';
     } catch { /* Unknown page */ }
     return 'website';
+  }
+
+  function inspectTwitterAsset(rawUrl, base) {
+    const valid = mediaUrl(rawUrl, base);
+    if (!valid || valid.startsWith('data:')) return { url: valid };
+    try {
+      const parsed = new URL(valid);
+      if (parsed.hostname === 'pbs.twimg.com') {
+        if (/^\/media\/[A-Za-z0-9_-]+/.test(parsed.pathname)) {
+          parsed.searchParams.set('name', 'orig');
+          return { url: parsed.href, qualityLabel: '原图 (orig)' };
+        }
+        const gifMatch = parsed.pathname.match(/^\/tweet_video_thumb\/([A-Za-z0-9_-]+)/);
+        if (gifMatch) {
+          return {
+            url: parsed.href,
+            qualityLabel: 'GIF 静态封面',
+            gifId: gifMatch[1],
+            gifMp4: `https://video.twimg.com/tweet_video/${gifMatch[1]}.mp4`,
+          };
+        }
+      }
+    } catch { /* Keep original valid URL */ }
+    return { url: valid };
   }
 
   // Balanced JSON extraction, without evaluating any page JavaScript.
@@ -435,6 +460,7 @@
       if ((playinfo?.data?.durl?.length || 0) > 1) warnings.push('当前播放地址由多个片段构成，请使用下载器解析页面链接，避免只保存其中一段。');
     }
 
+    const xGifs = new Map();
     if (options.images !== false) {
       let imageIndex = 0;
       for (const img of doc.querySelectorAll('img')) {
@@ -442,13 +468,18 @@
         const groupId = `page-image-${++imageIndex}`;
         const best = bestImageCandidate(img, sourceUrl);
         const usesCurrent = !best || best.url === mediaUrl(img.currentSrc || img.src, sourceUrl);
-        push({kind: 'image', url: best?.url || img.currentSrc || img.src || img.getAttribute('data-src'),
+        const rawCandidate = best?.url || img.currentSrc || img.src || img.getAttribute('data-src');
+        const tw = inspectTwitterAsset(rawCandidate, sourceUrl);
+        if (tw.gifId && tw.gifMp4) xGifs.set(tw.gifId, { url: tw.gifMp4, thumbnail: tw.url });
+        push({kind: 'image', url: tw.url,
           width: best?.unit === 'w' ? best.size : usesCurrent ? img.naturalWidth || undefined : undefined,
           height: usesCurrent ? img.naturalHeight || undefined : undefined,
-          quality: best ? best.inferred ? `响应式大图候选 · ${best.size}x` : 'srcset 最大宽度候选' : '页面图片', groupId,
+          quality: tw.qualityLabel || (best ? best.inferred ? `响应式大图候选 · ${best.size}x` : 'srcset 最大宽度候选' : '页面图片'), groupId,
           filename: (img.alt || '').slice(0, 140)});
       }
-      push({kind: 'image', url: meta('og:image') || meta('twitter:image'), quality: '页面封面'});
+      const coverTw = inspectTwitterAsset(meta('og:image') || meta('twitter:image'), sourceUrl);
+      if (coverTw.gifId && coverTw.gifMp4) xGifs.set(coverTw.gifId, { url: coverTw.gifMp4, thumbnail: coverTw.url });
+      push({kind: 'image', url: coverTw.url, quality: coverTw.qualityLabel || '页面封面'});
       if (options.backgrounds !== false) {
         const win = doc.defaultView;
         let count = 0;
@@ -463,6 +494,13 @@
       }
     }
     if (options.videos !== false) {
+      for (const img of doc.querySelectorAll('img[src*="tweet_video_thumb/"], video[poster*="tweet_video_thumb/"]')) {
+        const tw = inspectTwitterAsset(img.getAttribute('poster') || img.getAttribute('src'), sourceUrl);
+        if (tw.gifId && tw.gifMp4) xGifs.set(tw.gifId, { url: tw.gifMp4, thumbnail: tw.url });
+      }
+      for (const [gifId, gif] of xGifs.entries()) {
+        push({kind: 'video', url: gif.url, thumbnail: gif.thumbnail, quality: 'GIF 动图 · MP4', groupId: `x-gif-${gifId}`});
+      }
       for (const [index, media] of [...doc.querySelectorAll('video,audio')].entries()) {
         // During SPA navigation even a <video> can briefly contain the old work.
         // A transcript request must use a verified current stream or resolve the URL again.
@@ -497,7 +535,14 @@
         }
       }
     }
-    if (platform !== 'website') push({kind: 'page-video', url: sourceUrl, quality: '由下载器解析页面', groupId: 'page-link'});
+    if (platform === 'x') {
+      if (/\/status\/\d+/.test(sourceUrl)) {
+        const cleanStatusUrl = sourceUrl.replace(/(\/status\/\d+)\/(?:photo|video)\/\d+.*$/, '$1');
+        push({kind: 'page-video', url: cleanStatusUrl, quality: '由下载器解析推文视频', groupId: 'page-link'});
+      }
+    } else if (platform !== 'website') {
+      push({kind: 'page-video', url: sourceUrl, quality: '由下载器解析页面', groupId: 'page-link'});
+    }
     if (['douyin', 'xiaohongshu'].includes(platform)) warnings.push('只采集当前作品已加载的地址，不保证无水印；未加载的图集图片需在网页中浏览后重新采集。');
     if (platform === 'youtube') warnings.push('YouTube 视频通过本地下载器解析，浏览器扩展不提取账号凭据；受访问限制的视频可能无法下载。');
     if (assets.length >= MAX_ASSETS) warnings.push(`本次最多采集 ${MAX_ASSETS} 项素材，可缩小页面范围后再试。`);

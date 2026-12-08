@@ -179,3 +179,11 @@ test('podcast pages like Xiaoyuzhou extract episode audio and duration even befo
   assert.equal(audios[0].duration, 4260);
   assert.equal(result.transcript.duration, 4260);
 });
+test('X/Twitter pages upgrade photo URLs to orig, extract GIF MP4 from tweet_video_thumb, and normalize status URL', () => {
+  const doc = documentOf('<img src="https://pbs.twimg.com/media/Gabcd123?format=jpg&name=medium"><img src="https://pbs.twimg.com/tweet_video_thumb/Ggif987.jpg">');
+  const result = collect(doc, {sourceUrl: 'https://x.com/OfficialLoganK/status/2130088951138427261/photo/1', backgrounds: false});
+  assert.equal(result.platform, 'x');
+  assert.ok(result.assets.some(a => a.kind === 'image' && a.url === 'https://pbs.twimg.com/media/Gabcd123?format=jpg&name=orig'));
+  assert.ok(result.assets.some(a => a.kind === 'video' && a.url === 'https://video.twimg.com/tweet_video/Ggif987.mp4'));
+  assert.ok(result.assets.some(a => a.kind === 'page-video' && a.url === 'https://x.com/OfficialLoganK/status/2130088951138427261'));
+});
