@@ -166,8 +166,8 @@ function settings() {
     ['quality', 'mediaFormat', 'transcriptFormat', 'articleFormat', 'pageFormat', 'saveTarget', 'directory', 'filename', 'minimumSize']
       .map(id => [id, $(`#${id}`).value])
       .concat(
-        ['audioOnly', 'transcriptOriginal', 'transcriptReading', 'transcriptPageCopy', 'transcriptTimestamps', 'transcribeFallback', 'includeImages', 'includeVideos', 'includeBackgrounds']
-          .map(id => [id, $(`#${id}`).checked])
+        ['audioOnly', 'useBrowserCookies', 'transcriptOriginal', 'transcriptReading', 'transcriptPageCopy', 'transcriptTimestamps', 'transcribeFallback', 'includeImages', 'includeVideos', 'includeBackgrounds']
+          .map(id => [id, Boolean($(`#${id}`)?.checked)])
       )
   );
 }
@@ -187,8 +187,8 @@ function restoreSettings(values = {}) {
   for (const id of ['quality', 'transcriptFormat', 'articleFormat', 'pageFormat', 'saveTarget', 'directory', 'filename', 'minimumSize']) {
     if (typeof values[id] === 'string') $(`#${id}`).value = values[id];
   }
-  for (const id of ['audioOnly', 'transcriptOriginal', 'transcriptReading', 'transcriptPageCopy', 'transcriptTimestamps', 'transcribeFallback', 'includeImages', 'includeVideos', 'includeBackgrounds']) {
-    if (typeof values[id] === 'boolean') $(`#${id}`).checked = values[id];
+  for (const id of ['audioOnly', 'useBrowserCookies', 'transcriptOriginal', 'transcriptReading', 'transcriptPageCopy', 'transcriptTimestamps', 'transcribeFallback', 'includeImages', 'includeVideos', 'includeBackgrounds']) {
+    if (typeof values[id] === 'boolean' && $(`#${id}`)) $(`#${id}`).checked = values[id];
   }
   updateFormats();
   if ([...$('#mediaFormat').options].some(option => option.value === values.mediaFormat)) {
@@ -232,6 +232,7 @@ function optionsFor(targetMode) {
   return {
     quality: $('#quality').value,
     audioOnly: targetMode === 'media' && $('#audioOnly').checked,
+    ...(Boolean($('#useBrowserCookies')?.checked) ? {useBrowserCookies: true} : {}),
     format: targetMode === 'media' ? $('#mediaFormat').value : 'mp4',
     exportFormat: targetMode === 'article' ? $('#articleFormat').value : targetMode === 'page' ? $('#pageFormat').value : undefined,
     ...(targetMode === 'transcript' ? {
@@ -828,8 +829,8 @@ function mount() {
       setTimeout(() => $('#settings').scrollIntoView?.({behavior: 'smooth', block: 'nearest'}), 30);
     }
   });
-  for (const id of ['mediaFormat', 'transcriptOriginal', 'transcriptReading', 'transcriptPageCopy', 'transcriptFormat', 'transcriptTimestamps', 'transcribeFallback', 'articleFormat', 'pageFormat', 'directory', 'filename', 'includeBackgrounds']) {
-    $(`#${id}`).addEventListener('change', () => { updateSelection(); remember(); });
+  for (const id of ['mediaFormat', 'useBrowserCookies', 'transcriptOriginal', 'transcriptReading', 'transcriptPageCopy', 'transcriptFormat', 'transcriptTimestamps', 'transcribeFallback', 'articleFormat', 'pageFormat', 'directory', 'filename', 'includeBackgrounds']) {
+    $(`#${id}`)?.addEventListener('change', () => { updateSelection(); remember(); });
   }
   $('#historyButton').addEventListener('click', () => showHistory().catch(error => message(error.message, true)));
   for (const id of ['reportIssueButton', 'historyReportButton', 'feedbackReport']) {

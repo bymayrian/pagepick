@@ -122,9 +122,13 @@ test('DNS lookup has a hard deadline', async t => {
   await rejection;
 });
 
-test('TUN Fake-IP 198.18.0.0/15 is allowed when resolving public domain names but rejected as literal URL IP', async () => {
+test('TUN Fake-IP 198.18.0.0/15 and 2001:2::/48 are allowed for public domains but rejected as literal URL IPs', async () => {
   assert.throws(() => parsePublicUrl('https://198.18.0.45/media.jpg'), /内网/);
-  const fakeResolved = await resolvePublic('https://pbs.twimg.com/media/test.jpg', async () => [{ address: '198.18.0.45', family: 4 }]);
-  assert.equal(fakeResolved.address, '198.18.0.45');
+  assert.throws(() => parsePublicUrl('https://[2001:2::96]/media.jpg'), /内网/);
+  const fakeResolved = await resolvePublic('https://www.youtube.com/watch?v=test', async () => [
+    { address: '198.18.0.207', family: 4 },
+    { address: '2001:2::96', family: 6 },
+  ]);
+  assert.equal(fakeResolved.address, '198.18.0.207');
   await assert.rejects(resolvePublic('https://pbs.twimg.com/media/test.jpg', async () => [{ address: '198.51.100.5', family: 4 }]), /内网|保留/);
 });
